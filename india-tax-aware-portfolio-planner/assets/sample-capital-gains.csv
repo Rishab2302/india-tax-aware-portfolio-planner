@@ -1,0 +1,6 @@
+record_type,instrument_id,asset_type,units,purchase_date,sale_date,cost_per_unit,sale_price_per_unit,transfer_expenses,stt,exit_load,loss_type,origin_ay,amount
+realized,WIPRO,equity,400,2025-01-15,2025-07-22,295.00,338.50,95.00,48.90,0,,,
+realized,MIDCAP-DG,equity_mf,410.220,2024-05-02,2025-12-18,88.10,104.60,0,0,0,,,
+realized,AXISBANK,equity,50,2025-04-25,2026-01-09,1188.00,1092.00,60.00,27.30,0,,,
+carryforward,,,,,,,,,,,LTCL,2024-25,18000
+carryforward,,,,,,,,,,,STCL,2023-24,7500

@@ -1,0 +1,9 @@
+Symbol,ISIN,Name,Category,Qty,Purchase Dt,Buy Price,LTP,Exit Load %,Exit Load Days
+RELIANCE,INE002A01018,Reliance Industries Ltd,Equity,40,2023-11-14,2310.50,2985.00,,
+TCS,INE467B01029,Tata Consultancy Services Ltd,Equity,25,2025-06-05,4120.00,3495.00,,
+INFY,INE009A01021,Infosys Ltd,Equity,60,2025-09-12,1480.25,1642.00,,
+HDFCBANK,INE040A01034,HDFC Bank Ltd,Equity,35,2024-02-29,1455.00,1710.00,,
+NIFTYBEES,INF204KB14I2,Nippon India ETF Nifty 50 BeES,Equity ETF,300,2024-07-01,245.10,281.40,,
+QSMALL-DG,INF0SYN00017,Quantflow Small Cap Fund Direct Growth,Equity Mutual Fund,850.412,2025-11-20,182.44,171.05,1.0,365
+BLCHIP-DG,INF0SYN00025,Bluecrest Large Cap Fund Direct Growth,Equity Mutual Fund,1204.775,2023-08-10,96.20,131.75,1.0,365
+BANKNIFTY-FUT,,Bank Nifty Futures Series,F&O,15,2026-02-02,52180.00,51740.00,,
