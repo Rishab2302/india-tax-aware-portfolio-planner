@@ -192,9 +192,19 @@ def assess_data_quality(lots, profile) -> tuple:
 # --- Scenario builders ---------------------------------------------------------------
 
 def _scenario_harvest(lots, valid_sales, carried_forward, fy, as_of, cost_model,
-                      baseline, base_confidence):
+                      baseline, base_confidence, sim_warnings):
     rules = ccg.get_fy_rules(fy)
-    loss_lots = [l for l in lots if _lot_usable(l) and _unrealized_pnl(l) < 0]
+    candidates = [l for l in lots if _lot_usable(l) and _unrealized_pnl(l) < 0]
+    # A lot purchased on/after the as-of date cannot be modeled as sold on it
+    # (the engine rightly rejects sale_date <= purchase_date) — skip with a
+    # warning instead of letting one lot abort the whole simulation.
+    loss_lots = [l for l in candidates if l.purchase_date < as_of]
+    for skipped in candidates:
+        if skipped.purchase_date >= as_of:
+            sim_warnings.append(
+                f"{skipped.instrument_id}: lot purchased "
+                f"{skipped.purchase_date.isoformat()} is on/after the as-of date "
+                f"{as_of.isoformat()} and was left out of the harvest scenario.")
     if not loss_lots:
         return None
     loss_lots.sort(key=_unrealized_pnl)  # biggest loss first
@@ -264,15 +274,26 @@ def _scenario_book_ltcg(lots, valid_sales, carried_forward, fy, as_of, cost_mode
         return None
     gain_lots.sort(key=_unrealized_pnl, reverse=True)
 
-    # Greedy whole-lot selection while the marginal current-year tax stays zero.
+    # Greedy whole-lot selection, capped at the remaining 112A exemption
+    # headroom. Loss set-off would keep marginal tax at zero far beyond the
+    # threshold, but booking into loss capacity is NOT this scenario (that
+    # play belongs to use_carried_forward_losses) — without the cap the
+    # scenario would claim loss-funded step-up as new 112A savings.
     # (Whole lots are an MVP simplification, stated in the report assumptions.)
-    selection = []
+    headroom = round(rules["ltcg_112a_exemption"] - baseline.exemption_used, 2)
+    if headroom <= 0:
+        return None
+    selection, booked_sum = [], 0.0
     for lot in gain_lots:
+        pnl = _unrealized_pnl(lot)
+        if booked_sum + pnl > headroom + 0.005:
+            continue
         candidate = selection + [lot]
         hyp = [_hyp_sale(l, as_of) for l in candidate]
         tax_with = ccg.run_assessment(valid_sales + hyp, carried_forward, fy).total_tax
         if tax_with - baseline.total_tax <= 0.005:
             selection = candidate
+            booked_sum += pnl
     if not selection:
         return None
 
@@ -283,15 +304,29 @@ def _scenario_book_ltcg(lots, valid_sales, carried_forward, fy, as_of, cost_mode
     est_costs = round(sum(estimate_sale_costs(l, as_of, cost_model)["total"]
                           for l in selection), 2)
     # Benefit = future 112A tax avoided by stepping up the cost basis, assuming
-    # repurchase at the current price. Not a current-year cash saving.
-    est_tax_saved = round(booked * rules["ltcg_112a_rate"], 2)
-    headroom = round(rules["ltcg_112a_exemption"] - baseline.exemption_used, 2)
+    # repurchase at the current price. Only the exemption-funded portion counts:
+    # gains absorbed by loss set-off carry no NEW saving (the losses already
+    # had that offset value).
+    exemption_delta = round(with_result.exemption_used - baseline.exemption_used, 2)
+    losses_consumed = round(booked - exemption_delta, 2)
+    est_tax_saved = round(exemption_delta * rules["ltcg_112a_rate"], 2)
 
     actions = [
         (f"Candidate action: booking the long-term gain of INR "
          f"{_unrealized_pnl(l):,.0f} on {l.units:g} units of {l.instrument_id} "
          f"within the Section 112A exemption - review before execution.")
         for l in selection]
+
+    scenario_warnings = [
+        "The estimated saving is FUTURE tax avoided via a stepped-up cost "
+        "basis; it assumes repurchase at the current price and realization of "
+        "the exemption headroom this FY."]
+    if losses_consumed > 0.005:
+        scenario_warnings.append(
+            f"INR {losses_consumed:,.2f} of the booked gains are absorbed by "
+            f"loss set-off; that portion carries no new saving here (the "
+            f"losses already had offset value - see the "
+            f"use_carried_forward_losses scenario).")
 
     return Scenario(
         name="book_ltcg_112a",
@@ -300,9 +335,7 @@ def _scenario_book_ltcg(lots, valid_sales, carried_forward, fy, as_of, cost_mode
         est_tax_saved=est_tax_saved, est_costs=est_costs,
         net_benefit=round(est_tax_saved - est_costs, 2),
         confidence=_min_confidence(base_confidence, "medium"),
-        warnings=["The estimated saving is FUTURE tax avoided via a stepped-up "
-                  "cost basis; it assumes repurchase at the current price and "
-                  "realization of the exemption headroom this FY."],
+        warnings=scenario_warnings,
         risks=[
             "Repurchase price may differ from the sale price (gap risk).",
             "The INR 1,25,000 exemption is shared with every other 112A sale "
@@ -316,6 +349,7 @@ def _scenario_book_ltcg(lots, valid_sales, carried_forward, fy, as_of, cost_mode
             "additional_tax_now": additional_tax_now,
             "threshold_available": headroom,
             "exemption_used_after": with_result.exemption_used,
+            "absorbed_by_loss_setoff": losses_consumed,
         },
     )
 
@@ -421,6 +455,17 @@ def run_simulation(lots, sales, carried_forward, fy, as_of,
                             f"{s.sale_date.isoformat()} falls outside FY {fy} "
                             f"and was excluded from this assessment.")
 
+    # Degrade, don't crash: drop invalid brought-forward records with a warning
+    # (the engine itself rejects them strictly).
+    valid_cf = []
+    for c in carried_forward:
+        err = ccg.carryforward_input_error(c, rules["assessment_year"])
+        if err:
+            warnings.append(f"Ignored invalid carried-forward record: {err}.")
+        else:
+            valid_cf.append(c)
+    carried_forward = valid_cf
+
     baseline = ccg.run_assessment(valid_sales, list(carried_forward), fy)
     warnings.extend(baseline.warnings)
 
@@ -430,7 +475,7 @@ def run_simulation(lots, sales, carried_forward, fy, as_of,
     scenarios = []
     for builder in (
         lambda: _scenario_harvest(lots, valid_sales, carried_forward, fy, as_of,
-                                  cost_model, baseline, confidence),
+                                  cost_model, baseline, confidence, warnings),
         lambda: _scenario_book_ltcg(lots, valid_sales, carried_forward, fy, as_of,
                                     cost_model, baseline, confidence),
         lambda: _scenario_use_cf(lots, valid_sales, carried_forward, fy, as_of,

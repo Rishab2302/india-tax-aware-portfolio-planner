@@ -43,7 +43,7 @@ Instrument-level data only; identity fields should have been removed with `redac
 
 | Rank | Scenario | Est. tax saved (INR) | Est. costs (INR) | Net benefit (INR) | Confidence |
 |---|---|---|---|---|---|
-| 1 | Book LTCG within the Section 112A exemption | 11,203.09 | 1,216.86 | 9,986.23 | medium |
+| 1 | Book LTCG within the Section 112A exemption | 9,799.17 | 1,216.86 | 8,582.31 | medium |
 | 2 | Use carried-forward losses | 1,500.00 | 0.00 | 1,500.00 | high |
 | 3 | Do nothing (baseline) | 0.00 | 0.00 | 0.00 | high |
 | 4 | Harvest losses to offset gains | 989.00 | 1,863.45 | -874.45 | high |
@@ -57,13 +57,14 @@ Instrument-level data only; identity fields should have been removed with `redac
 - Candidate action: booking the long-term gain of INR 10,890 on 300 units of NIFTYBEES within the Section 112A exemption - review before execution.
 - Candidate action: booking the long-term gain of INR 8,925 on 35 units of HDFCBANK within the Section 112A exemption - review before execution.
 
-Estimated tax saved INR 11,203.09; estimated costs INR 1,216.86; net benefit INR 9,986.23.
+Estimated tax saved INR 9,799.17; estimated costs INR 1,216.86; net benefit INR 8,582.31.
 
 - lots: ['BLCHIP-DG', 'RELIANCE', 'NIFTYBEES', 'HDFCBANK']
 - gains booked: 89,624.75
 - additional tax now: 0.00
 - threshold available: 125,000.00
 - exemption used after: 78,393.38
+- absorbed by loss setoff: 11,231.37
 
 Risks:
 - Repurchase price may differ from the sale price (gap risk).
@@ -72,6 +73,7 @@ Risks:
 
 Warnings:
 - The estimated saving is FUTURE tax avoided via a stepped-up cost basis; it assumes repurchase at the current price and realization of the exemption headroom this FY.
+- INR 11,231.37 of the booked gains are absorbed by loss set-off; that portion carries no new saving here (the losses already had offset value - see the use_carried_forward_losses scenario).
 
 ### Use carried-forward losses (`use_carried_forward_losses`) - confidence: high
 
@@ -95,7 +97,7 @@ Risks:
 Estimated tax saved INR 0.00; estimated costs INR 0.00; net benefit INR 0.00.
 
 - baseline tax: 989.00
-- reason: Provided for comparison: the leading alternative ('Book LTCG within the Section 112A exemption') shows an estimated net benefit of INR 9,986.23.
+- reason: Provided for comparison: the leading alternative ('Book LTCG within the Section 112A exemption') shows an estimated net benefit of INR 8,582.31.
 
 Risks:
 - Unused 112A exemption headroom and expiring carried-forward losses lapse if never acted on.
@@ -125,6 +127,7 @@ Warnings:
 ## 5. Missing Data & Warnings
 
 - The estimated saving is FUTURE tax avoided via a stepped-up cost basis; it assumes repurchase at the current price and realization of the exemption headroom this FY.
+- INR 11,231.37 of the booked gains are absorbed by loss set-off; that portion carries no new saving here (the losses already had offset value - see the use_carried_forward_losses scenario).
 - Exit load of INR 1,454.63 applies to one or more mutual-fund lots and reduces the net benefit.
 - INR 6,097.56 of harvested losses exceed this FY's gains; they carry forward (not counted as savings here) and require an on-time ITR filing.
 

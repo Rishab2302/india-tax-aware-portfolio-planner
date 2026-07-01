@@ -62,6 +62,18 @@ class TestPatternRedaction(unittest.TestCase):
         out = rsf.redact_text("Address: 12/4 Example Lane, Test Nagar, Mumbai 400001")
         self.assertNotIn("Example Lane", out)
 
+    def test_lowercase_pan_is_redacted(self):
+        out = rsf.redact_text("pan is abcpe1234f")
+        self.assertNotIn("abcpe1234f", out)
+
+    def test_lowercase_ifsc_is_redacted(self):
+        out = rsf.redact_text("ifsc hdfc0001234")
+        self.assertNotIn("hdfc0001234", out)
+
+    def test_mixed_separator_aadhaar_is_redacted(self):
+        out = rsf.redact_text("Aadhaar 2345 6789-0123 linked")
+        self.assertNotIn("2345 6789-0123", out)
+
     def test_redaction_is_idempotent(self):
         once = rsf.redact_text("PAN ABCPE1234F, a/c 50100234567891")
         twice = rsf.redact_text(once)

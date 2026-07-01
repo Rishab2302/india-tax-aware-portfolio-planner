@@ -26,18 +26,21 @@ from pathlib import Path
 
 # --- Patterns -----------------------------------------------------------------
 
-# PAN: 5 letters + 4 digits + 1 letter (e.g. ABCPE1234F)
-PAN_RE = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
+# PAN: 5 letters + 4 digits + 1 letter (e.g. ABCPE1234F). Case-insensitive:
+# user-typed or pipeline-lowercased text must still redact (over-redaction is
+# the safe failure mode).
+PAN_RE = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", re.IGNORECASE)
 
 # TAN: 4 letters + 5 digits + 1 letter (e.g. MUMB12345C)
-TAN_RE = re.compile(r"\b[A-Z]{4}[0-9]{5}[A-Z]\b")
+TAN_RE = re.compile(r"\b[A-Z]{4}[0-9]{5}[A-Z]\b", re.IGNORECASE)
 
 # IFSC: 4 letters + '0' + 6 alphanumerics (e.g. HDFC0001234)
-IFSC_RE = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
+IFSC_RE = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b", re.IGNORECASE)
 
-# Aadhaar: 12 digits, optionally grouped 4-4-4 with a consistent space/hyphen.
+# Aadhaar: 12 digits, optionally grouped 4-4-4 with space/hyphen separators
+# (mixed separators allowed — broader matching over-redacts, which is safe).
 # Guards prevent matching inside longer digit runs or decimal amounts.
-AADHAAR_RE = re.compile(r"(?<!\d)\d{4}([ -]?)\d{4}\1\d{4}(?!\d)(?!\.\d)")
+AADHAAR_RE = re.compile(r"(?<!\d)\d{4}[ -]?\d{4}[ -]?\d{4}(?!\d)(?!\.\d)")
 
 # Indian mobile numbers: 10 digits starting 6-9.
 PHONE_RE = re.compile(r"(?<!\d)[6-9]\d{9}(?!\d)(?!\.\d)")

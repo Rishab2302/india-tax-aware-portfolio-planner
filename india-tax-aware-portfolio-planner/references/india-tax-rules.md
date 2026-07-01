@@ -17,9 +17,12 @@ shares, HUF/NRI/business income, debt funds) is out of scope for this MVP.
 ## FY 2025-26 (Assessment Year 2026-27)
 
 *Baseline encoded per the project master plan; consistent with the Finance
-(No. 2) Act, 2024 rates for transfers on or after 23 July 2024. Verified
-against the official links below as of 1 July 2026 — no change note required.
-Every transfer inside FY 2025-26 is on or after 23 July 2024 by definition.*
+(No. 2) Act, 2024 rates for transfers on or after 23 July 2024, and
+cross-checked against secondary tax references as of 1 July 2026 with no
+discrepancies found. The official Income Tax Department pages linked below are
+the authoritative sources — re-verify against them when adding or auditing a
+financial year. Every transfer inside FY 2025-26 is on or after 23 July 2024
+by definition.*
 
 | Rule | Encoded treatment |
 |---|---|

@@ -102,6 +102,7 @@ python scripts/simulate_tax_scenarios.py \
     --holdings /tmp/itpp/normalized_holdings.csv \
     --gains assets/sample-capital-gains.csv \
     --fy 2025-26 --as-of 2026-03-15 \
+    --regime new --salary-income 1800000 \
     --normalization-report /tmp/itpp/normalization_report.json \
     --out /tmp/itpp/report.md
 ```

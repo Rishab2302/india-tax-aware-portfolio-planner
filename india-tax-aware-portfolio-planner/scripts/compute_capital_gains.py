@@ -32,6 +32,7 @@ import argparse
 import calendar
 import csv
 import json
+import re
 import sys
 from dataclasses import dataclass, field
 from datetime import date
@@ -187,6 +188,30 @@ def is_carryforward_usable(origin_ay: str, current_ay: str, rules: dict) -> bool
     return origin_start <= current_start <= last_start
 
 
+_AY_FORMAT_RE = re.compile(r"^\d{4}-\d{2}$")
+
+
+def carryforward_input_error(cf: "CarriedForwardLoss", current_ay: str):
+    """Validate a brought-forward record; return an error message or None.
+
+    A carried-forward loss must originate in an assessment year STRICTLY before
+    the current one — a same-AY loss is a current-year loss (enter it as a
+    sale), and a future AY is a data-entry error that would otherwise be
+    silently mislabelled as expired or, worse, applied as a set-off.
+    """
+    if cf.loss_type not in ("STCL", "LTCL"):
+        return f"unknown carried-forward loss type {cf.loss_type!r} (expected STCL or LTCL)"
+    if not _AY_FORMAT_RE.match(str(cf.origin_ay or "")):
+        return (f"carried-forward {cf.loss_type} has malformed origin AY "
+                f"{cf.origin_ay!r} (expected YYYY-YY, e.g. 2024-25)")
+    if int(cf.origin_ay[:4]) >= int(current_ay[:4]):
+        return (f"carried-forward {cf.loss_type} of INR {cf.amount:,.2f} has origin AY "
+                f"{cf.origin_ay}, which is not earlier than the assessment year "
+                f"{current_ay} - a brought-forward loss must originate in a "
+                f"previous AY")
+    return None
+
+
 # --- Gain computation ----------------------------------------------------------------
 
 def compute_sale_gain(rec: SaleRecord, fy: str) -> RealizedGain:
@@ -236,6 +261,11 @@ def run_assessment(sales: list, carried_forward: list, fy: str) -> AssessmentRes
     warnings: list = []
     ledger: list = []
 
+    for cf in carried_forward:
+        err = carryforward_input_error(cf, ay)
+        if err:
+            raise ValueError(err)
+
     realized = [compute_sale_gain(s, fy) for s in sales]
 
     stcg = sum(g.gain for g in realized if g.term == "short" and g.gain > 0)
@@ -270,8 +300,6 @@ def run_assessment(sales: list, carried_forward: list, fy: str) -> AssessmentRes
     remaining_cf: list = []
     expired_cf: list = []
     for cf in sorted(carried_forward, key=lambda c: c.origin_ay):
-        if cf.loss_type not in ("STCL", "LTCL"):
-            raise ValueError(f"unknown carried-forward loss type {cf.loss_type!r}")
         if not is_carryforward_usable(cf.origin_ay, ay, rules):
             expired_cf.append(cf)
             warnings.append(

@@ -167,5 +167,30 @@ class TestSetOffAndTax(unittest.TestCase):
         self.assertAlmostEqual(r.total_tax, 0.0, places=2)
 
 
+class TestCarryforwardInputValidation(unittest.TestCase):
+    """A brought-forward loss must originate in an AY strictly before the current one."""
+
+    def _assess_with_cf(self, origin_ay):
+        sales = [sale(units=100, purchase_date=date(2023, 5, 1),
+                      sale_date=date(2025, 12, 1),
+                      cost_per_unit=100, sale_price_per_unit=1100)]
+        cf = [ccg.CarriedForwardLoss(origin_ay=origin_ay, loss_type="LTCL",
+                                     amount=1000.0)]
+        return ccg.run_assessment(sales, cf, FY)
+
+    def test_future_origin_ay_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self._assess_with_cf("2027-28")
+
+    def test_current_ay_origin_is_rejected(self):
+        # A loss of the current AY is a current-year loss, not a carryforward.
+        with self.assertRaises(ValueError):
+            self._assess_with_cf("2026-27")
+
+    def test_malformed_origin_ay_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self._assess_with_cf("FY24")
+
+
 if __name__ == "__main__":
     unittest.main()

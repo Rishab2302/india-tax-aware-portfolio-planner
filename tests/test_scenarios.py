@@ -164,6 +164,61 @@ class TestCase8UnsupportedAssets(unittest.TestCase):
         self.assertIn("out of scope", report.lower())
 
 
+class TestHarvestSkipsLotsPurchasedOnOrAfterAsOf(unittest.TestCase):
+    def test_late_purchase_does_not_crash_simulation(self):
+        late = lot(lot_id="L1", instrument_id="LATEBUY",
+                   purchase_date=date(2026, 3, 20),  # after AS_OF
+                   cost_per_unit=100.0, current_price_per_unit=80.0)
+        sim = sts.run_simulation(lots=[late], sales=[stcg_sale(50000.0)],
+                                 carried_forward=[], fy=FY, as_of=AS_OF)
+        harvest = by_name(sim, "harvest_losses")
+        if harvest is not None:
+            self.assertNotIn("LATEBUY", harvest.details.get("lots", []))
+        joined = " ".join(sim.warnings).lower()
+        self.assertIn("latebuy", joined)
+
+
+class TestBookLtcgCappedByExemptionHeadroom(unittest.TestCase):
+    def test_losses_do_not_expand_the_booking_cap_or_inflate_savings(self):
+        lots = [
+            lot(lot_id="L1", instrument_id="BIGWIN", units=100.0,
+                purchase_date=date(2023, 5, 1), cost_per_unit=0.0,
+                current_price_per_unit=1000.0),   # LT gain 100000
+            lot(lot_id="L2", instrument_id="ALSOWIN", units=90.0,
+                purchase_date=date(2023, 5, 1), cost_per_unit=0.0,
+                current_price_per_unit=1000.0),   # LT gain 90000
+        ]
+        cf = [ccg.CarriedForwardLoss(origin_ay="2024-25", loss_type="LTCL",
+                                     amount=50000.0)]
+        sim = sts.run_simulation(lots=lots, sales=[], carried_forward=cf,
+                                 fy=FY, as_of=AS_OF)
+        book = by_name(sim, "book_ltcg_112a")
+        self.assertIsNotNone(book)
+        # Booked gains never exceed the 112A exemption headroom, even though
+        # the b/f loss would keep marginal tax at zero far beyond it.
+        self.assertLessEqual(book.details["gains_booked"], 125000.0)
+        # 100000 booked - 50000 absorbed by the b/f LTCL -> only the
+        # exemption-funded 50000 counts as new saving (50000 * 12.5%).
+        self.assertAlmostEqual(book.details["gains_booked"], 100000.0, places=2)
+        self.assertAlmostEqual(book.est_tax_saved, 6250.0, places=2)
+        self.assertTrue(any("loss" in w.lower() for w in book.warnings))
+
+
+class TestInvalidCarryforwardDegradesNotCrashes(unittest.TestCase):
+    def test_simulator_warns_and_skips_invalid_origin_ay(self):
+        cf = [
+            ccg.CarriedForwardLoss(origin_ay="2027-28", loss_type="LTCL",
+                                   amount=40000.0),  # future AY: invalid
+            ccg.CarriedForwardLoss(origin_ay="2024-25", loss_type="LTCL",
+                                   amount=10000.0),  # valid
+        ]
+        sim = sts.run_simulation(lots=[], sales=[ltcg_sale(250000.0)],
+                                 carried_forward=cf, fy=FY, as_of=AS_OF)
+        # The invalid record is skipped with a warning; the valid one applies.
+        self.assertTrue(any("2027-28" in w for w in sim.warnings))
+        self.assertAlmostEqual(sim.baseline.net_ltcg, 240000.0, places=2)
+
+
 class TestReportContract(unittest.TestCase):
     def _report(self):
         sim = sts.run_simulation(lots=[lot()], sales=[stcg_sale(50000.0)],
