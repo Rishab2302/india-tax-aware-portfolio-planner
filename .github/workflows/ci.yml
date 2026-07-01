@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run test suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Smoke-run every script against the synthetic samples
+        working-directory: india-tax-aware-portfolio-planner
+        run: |
+          python scripts/redact_sensitive_fields.py --in assets/sample-holdings.csv --out /tmp/safe.csv
+          python scripts/normalize_holdings.py --in assets/sample-holdings.csv --out-dir /tmp/itpp
+          python scripts/compute_capital_gains.py --gains assets/sample-capital-gains.csv --fy 2025-26 > /tmp/itpp/engine.json
+          python scripts/simulate_tax_scenarios.py \
+            --holdings /tmp/itpp/normalized_holdings.csv \
+            --gains assets/sample-capital-gains.csv \
+            --fy 2025-26 --as-of 2026-03-15 \
+            --normalization-report /tmp/itpp/normalization_report.json \
+            --out /tmp/itpp/report.md
+          grep -q "Review Before Execution" /tmp/itpp/report.md
