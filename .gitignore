@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated analysis outputs (never commit user data)
+out/
+*.report.md
+normalized_holdings.generated.csv
+normalized_transactions.generated.csv
+normalization_report.generated.json
+
+# Local user data — this tool is local-first; keep real documents out of git
+user-data/
+*.redacted.*
