@@ -17,7 +17,11 @@ trade commands — and outputs a **CA / SEBI-RIA review-ready report**.
 > (RIA)** before acting. It never executes trades, never files returns, and
 > never asks for PAN, Aadhaar, passwords, or broker credentials.
 
-**Repository:** `https://github.com/<your-username>/india-tax-aware-portfolio-planner` *(placeholder — update after publishing)*
+**Repository:** `https://github.com/Rishab2302/india-tax-aware-portfolio-planner` *(placeholder — update after publishing)*
+
+**New here?** The **[User Guide](USER-GUIDE.md)** walks through the full
+workflow end to end — which documents to gather (and from which portal or
+broker), how to prepare the input files, and how to read the report.
 
 ---
 
