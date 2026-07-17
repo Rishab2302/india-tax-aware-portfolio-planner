@@ -52,6 +52,33 @@ class TestComputeCLI(unittest.TestCase):
         self.assertAlmostEqual(remaining[("LTCL", "2024-25")], 11231.37, delta=0.05)
 
 
+class TestCleanCLIErrors(unittest.TestCase):
+    """A wrong --fy or unreadable input must produce a one-line error, not a traceback."""
+
+    def test_unsupported_fy_is_a_clean_error(self):
+        proc = run_script("compute_capital_gains.py",
+                          "--gains", ASSETS_DIR / "sample-capital-gains.csv",
+                          "--fy", "2019-20")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("not supported", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_simulator_rejects_bad_fy_cleanly(self):
+        proc = run_script("simulate_tax_scenarios.py", "--fy", "2019-20")
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_normalizer_rejects_unknown_format_cleanly(self):
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "holdings.pdf"
+            bad.write_bytes(b"%PDF-1.4 not really")
+            proc = run_script("normalize_holdings.py",
+                              "--in", bad, "--out-dir", td)
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("unsupported input format", proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr)
+
+
 class TestSimulateCLI(unittest.TestCase):
     def test_full_pipeline_produces_review_ready_report(self):
         with tempfile.TemporaryDirectory() as td:

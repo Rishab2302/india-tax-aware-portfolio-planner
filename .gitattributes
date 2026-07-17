@@ -1,0 +1,7 @@
+# Normalize line endings: scripts carry a Unix shebang, so CRLF would break
+# `./script.py` execution and pollute diffs on Windows checkouts.
+* text=auto eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.csv text eol=lf
+*.yml text eol=lf

@@ -462,9 +462,13 @@ def main(argv=None) -> int:
                         help="Financial year, e.g. 2025-26")
     args = parser.parse_args(argv)
 
-    rules = get_fy_rules(args.fy)
-    sales, carried = load_gains_csv(Path(args.gains))
-    result = run_assessment(sales, carried, args.fy)
+    try:
+        rules = get_fy_rules(args.fy)
+        sales, carried = load_gains_csv(Path(args.gains))
+        result = run_assessment(sales, carried, args.fy)
+    except (UnsupportedFinancialYearError, ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     json.dump(assessment_to_dict(result, rules), sys.stdout, indent=2)
     sys.stdout.write("\n")
     return 0

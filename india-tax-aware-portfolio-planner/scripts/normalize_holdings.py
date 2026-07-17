@@ -492,8 +492,12 @@ def main(argv=None) -> int:
     parser.add_argument("--out-dir", required=True, help="Output directory")
     args = parser.parse_args(argv)
 
-    result = normalize_file(args.infile, args.transactions)
-    write_outputs(result, Path(args.out_dir))
+    try:
+        result = normalize_file(args.infile, args.transactions)
+        write_outputs(result, Path(args.out_dir))
+    except (ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
     print(f"Normalized {len(result.lots)} lot(s) -> {args.out_dir}")
     if result.exclusions:

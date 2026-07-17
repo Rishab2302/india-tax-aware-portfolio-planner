@@ -28,3 +28,6 @@ normalization_report.generated.json
 # Local user data — this tool is local-first; keep real documents out of git
 user-data/
 *.redacted.*
+
+# Local authoring notes (not part of the published skill)
+fable-prompt-india-tax-skill.md

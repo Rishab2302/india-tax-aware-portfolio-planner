@@ -77,7 +77,8 @@ Then ask your assistant something like *"plan tax-loss harvesting for my
 Indian equity portfolio for FY 2025-26"* — the skill triggers on Indian
 capital-gains / 111A / 112A / AIS / Form 26AS / carryforward topics.
 
-**Python dependency (only for Excel input):**
+**Python:** 3.10 or newer (CI tests 3.10–3.13). The only dependency is
+optional, for Excel input:
 
 ```bash
 pip install -r requirements.txt   # openpyxl, pinned

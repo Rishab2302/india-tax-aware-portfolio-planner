@@ -693,18 +693,23 @@ def main(argv=None) -> int:
                                        "(default: stdout)")
     args = parser.parse_args(argv)
 
-    lots = nh.load_normalized_holdings(args.holdings) if args.holdings else []
-    if args.gains:
-        sales, carried = ccg.load_gains_csv(Path(args.gains))
-    else:
-        sales, carried = [], []
-    as_of = date.fromisoformat(args.as_of) if args.as_of else date.today()
+    try:
+        lots = nh.load_normalized_holdings(args.holdings) if args.holdings else []
+        if args.gains:
+            sales, carried = ccg.load_gains_csv(Path(args.gains))
+        else:
+            sales, carried = [], []
+        as_of = date.fromisoformat(args.as_of) if args.as_of else date.today()
+        ccg.get_fy_rules(args.fy)  # fail fast with a clean message on a bad --fy
 
-    exclusions = []
-    if args.normalization_report:
-        report_data = json.loads(Path(args.normalization_report)
-                                 .read_text(encoding="utf-8"))
-        exclusions = report_data.get("exclusions", [])
+        exclusions = []
+        if args.normalization_report:
+            report_data = json.loads(Path(args.normalization_report)
+                                     .read_text(encoding="utf-8"))
+            exclusions = report_data.get("exclusions", [])
+    except (ccg.UnsupportedFinancialYearError, ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
     profile = {}
     if args.regime:
