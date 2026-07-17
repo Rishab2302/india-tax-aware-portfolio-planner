@@ -41,4 +41,4 @@ Initial public release.
   PR across Python 3.10–3.13. `.gitattributes` enforces LF line endings so
   the scripts' Unix shebangs survive Windows checkouts.
 
-[0.1.0]: https://github.com/your-username/india-tax-aware-portfolio-planner/releases/tag/v0.1.0
+[0.1.0]: https://github.com/Rishab2302/india-tax-aware-portfolio-planner/releases/tag/v0.1.0
